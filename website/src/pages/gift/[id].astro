@@ -1,0 +1,1214 @@
+---
+/**
+ * ネットプリント企画の特設ページ  /gift/<企画ID>
+ *
+ * 内容はすべて src/data/netprint.ts から生成する（このファイルに企画固有の文言・URLは書かない）。
+ * 公開期間による表示切り替えは <main> の data-np-state（before / open / ended）で行う。
+ */
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PeriodGate from "../../components/PeriodGate.astro";
+import {
+  visibleCampaigns,
+  sortedIllustrations,
+  formatJst,
+  NETPRINT_STORES,
+  NETPRINT_OFFICIAL_LINKS,
+  SEVEN_BORDERLESS_NOTICE,
+  DEFAULT_NOTES,
+  type NetprintCampaign,
+} from "../../data/netprint";
+
+export function getStaticPaths() {
+  return visibleCampaigns().map((campaign) => ({
+    params: { id: campaign.id },
+    props: { campaign },
+  }));
+}
+
+interface Props {
+  campaign: NetprintCampaign;
+}
+
+const { campaign: c } = Astro.props;
+const illustrations = sortedIllustrations(c);
+const notes = c.notes ?? DEFAULT_NOTES;
+const startText = c.startLabel ?? formatJst(c.startAt);
+const endText = formatJst(c.endAt);
+
+// モーダル用データ（選択に応じた配布URL）。ボタンの data-* には載せず1か所にまとめる
+const pickData = JSON.stringify(
+  Object.fromEntries(
+    illustrations.map((i) => [
+      i.id,
+      {
+        name: i.name,
+        thumb: i.sample.srcSmall ?? i.sample.src,
+        width: i.sample.width,
+        height: i.sample.height,
+        bordered: i.urlBordered,
+        borderless: i.urlBorderless,
+      },
+    ]),
+  ),
+).replace(/</g, "\\u003c");
+
+const steps = [
+  "好きなイラストを選択する。",
+  "フチあり・フチなしを選択する。",
+  "QRコードまたは予約番号を確認する。（ボタンから開くレップリのページに表示されます）",
+  "対応コンビニのマルチコピー機でQRコードを読み取るか、予約番号を入力する。",
+  "対応する範囲で用紙やサイズを選択する。",
+  "印刷料金を支払い、プリントする。",
+];
+---
+
+<BaseLayout
+  title={`${c.ogTitle} | 月白コハク 公式サイト`}
+  ogTitle={c.ogTitle}
+  description={c.ogDescription}
+  ogImage={c.ogImage}
+>
+  <main
+    id="main"
+    class:list={["np-page", c.theme && `np-theme-${c.theme}`]}
+    data-np-start={c.startAt}
+    data-np-end={c.endAt}
+  >
+    <PeriodGate />
+
+    <!-- ============================================================
+         1. ヘッダー・タイトル
+    ============================================================ -->
+    <div class="np-hero">
+      <div class="np-hero-bg circuit-white" aria-hidden="true"></div>
+      <div class="np-hero-snow" aria-hidden="true"></div>
+      <div class="container np-hero-inner">
+        <nav aria-label="パンくず" class="np-breadcrumb">
+          <a href="/">TOP</a>
+          <span aria-hidden="true">／</span>
+          <span aria-current="page">Gift</span>
+        </nav>
+
+        <p class="np-eyebrow">SPECIAL GIFT — NET PRINT</p>
+        <h1 class="np-title">
+          <span class="np-title-en">{c.titleEn}</span>
+          <span class="np-title-ja">{c.titleJa}</span>
+        </h1>
+        <span class="np-ornament" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         2. メッセージ
+    ============================================================ -->
+    <section class="np-sec np-sec-message">
+      <div class="container np-narrow">
+        <div class="doc-panel np-message reveal">
+          <p class="np-label">MESSAGE</p>
+          <h2 class="sr-only">コハクからのメッセージ</h2>
+          {c.message.map((line) => <p class="np-message-line">{line}</p>)}
+          {c.signature && (
+            <p class="np-signature">
+              <span class="mwt-crescent" aria-hidden="true"></span>
+              {c.signature}
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         3. 配布期間
+    ============================================================ -->
+    <section class="np-sec np-sec-period" aria-labelledby="np-period-h">
+      <div class="container np-narrow">
+        <div class="np-period reveal">
+          <div class="np-period-head">
+            <h2 id="np-period-h" class="np-period-title">配布期間</h2>
+            <span class="mwt-badge mwt-badge--amber np-when-before">公開前</span>
+            <span class="mwt-badge mwt-badge--ok np-when-open">配布中</span>
+            <span class="mwt-badge np-badge-ended np-when-ended">配布終了</span>
+          </div>
+          <p class="np-period-range">
+            <span>{startText}</span>
+            <span class="np-period-sep" aria-hidden="true">〜</span>
+            <span><time datetime={c.endAt}>{endText}</time> まで</span>
+          </p>
+          <p class="np-period-msg np-when-before">
+            公開までもうしばらくお待ちください。公開予定：{startText}
+          </p>
+          <p class="np-period-msg np-when-ended">
+            この企画の配布は終了しました。ありがとうございました。
+          </p>
+          <noscript>
+            <p class="np-period-msg">このページのプリント案内を利用するには、JavaScript を有効にしてください。</p>
+          </noscript>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         4. イラスト選択エリア
+    ============================================================ -->
+    <section class="np-sec np-sec-select np-when-started" aria-labelledby="np-select-h">
+      <div class="container">
+        <div class="np-heading reveal">
+          <p class="np-label">ILLUSTRATION</p>
+          <h2 id="np-select-h" class="np-h2">イラストを選ぶ</h2>
+          <p class="np-lead np-when-open">
+            プリントしたいイラストの「フチあり」または「フチなし」を押してください。
+          </p>
+          <p class="np-lead np-when-ended">
+            配布は終了しました。イラストは記念として掲載しています。
+          </p>
+        </div>
+
+        <div class="np-grid">
+          {illustrations.map((i) => (
+            <article class="doc-panel np-card reveal">
+              <div class="np-card-img">
+                <img
+                  src={i.sample.src}
+                  srcset={i.sample.srcSmall ? `${i.sample.srcSmall} 640w, ${i.sample.src} ${i.sample.width}w` : undefined}
+                  sizes="(max-width: 700px) calc(100vw - 54px), 500px"
+                  alt={i.sample.alt}
+                  width={i.sample.width}
+                  height={i.sample.height}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div class="np-card-body">
+                <h3 class="np-card-name">{i.name}</h3>
+                {i.note && <p class="np-card-note">{i.note}</p>}
+                <div class="np-card-actions">
+                  <button type="button" class="np-pick" data-np-illust={i.id} data-np-border="bordered" disabled>
+                    <span class="np-ico np-ico--bordered" aria-hidden="true"></span>
+                    フチあり<span class="sr-only">（{i.name}）</span>
+                  </button>
+                  <button type="button" class="np-pick" data-np-illust={i.id} data-np-border="borderless" disabled>
+                    <span class="np-ico np-ico--borderless" aria-hidden="true"></span>
+                    フチなし<span class="sr-only">（{i.name}）</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <!-- フチあり・フチなしの違い（共通のイメージ図） -->
+        <div class="np-border-guide reveal" aria-labelledby="np-border-h">
+          <h3 id="np-border-h" class="np-border-title">フチあり・フチなしの違い</h3>
+          <div class="np-border-figs">
+            <figure class="np-fig">
+              <div class="np-paper np-paper--bordered" aria-hidden="true"><span></span></div>
+              <figcaption>
+                <strong>フチあり</strong>
+                イラストのまわりに白いフチ（余白）がつきます。
+              </figcaption>
+            </figure>
+            <figure class="np-fig">
+              <div class="np-paper np-paper--borderless" aria-hidden="true"><span></span></div>
+              <figcaption>
+                <strong>フチなし</strong>
+                用紙いっぱいに印刷されます。端が少し切れる場合があります。
+              </figcaption>
+            </figure>
+          </div>
+          <p class="mwt-note np-border-note">{SEVEN_BORDERLESS_NOTICE}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         5. 印刷情報表示エリア（モーダル）
+         予約番号・QRコードはレップリ側で定期的に更新されるため、
+         サイトには固定値を載せず、選択に対応するレップリの配布ページへ案内する。
+    ============================================================ -->
+    <dialog class="mwt-modal np-dialog" id="np-dialog" aria-labelledby="np-dlg-title">
+      <div class="np-dlg-inner">
+        <button type="button" class="np-dlg-close" data-np-close aria-label="閉じる">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <p class="np-label">PRINT INFO</p>
+        <h2 id="np-dlg-title" class="np-dlg-title">印刷情報</h2>
+
+        <div class="np-dlg-pick">
+          <img id="np-dlg-thumb" class="np-dlg-thumb" src="" alt="" />
+          <dl class="np-dlg-dl">
+            <div>
+              <dt>選択中のイラスト</dt>
+              <dd id="np-dlg-name"></dd>
+            </div>
+            <div>
+              <dt>フチ設定</dt>
+              <dd id="np-dlg-border"></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="np-dlg-block">
+          <p class="np-dlg-sub">対応コンビニ</p>
+          <ul class="np-dlg-stores">
+            {NETPRINT_STORES.map((g) => (
+              <li>
+                {g.names.join("・")}
+                {g.key === "seven" && <span class="np-dlg-store-note">フチなし印刷になります</span>}
+              </li>
+            ))}
+          </ul>
+          <p class="np-dlg-small">
+            セブンイレブン用と、ファミリーマート・ローソン・ミニストップ用で、QRコードと予約番号が異なります。
+          </p>
+        </div>
+
+        <p class="mwt-note np-dlg-seven" id="np-dlg-seven" hidden>{SEVEN_BORDERLESS_NOTICE}</p>
+
+        <div class="np-dlg-block">
+          <p class="np-dlg-sub">QRコード・予約番号</p>
+          <p class="np-dlg-text">
+            QRコードと予約番号は一定期間ごとに更新されるため、レップリの配布ページで最新のものを表示します。
+            <strong>印刷する直前に開いてご確認ください。</strong>
+          </p>
+          <a class="mwt-btn mwt-btn--navy np-dlg-open" id="np-dlg-open" target="_blank" rel="noopener">
+            レップリで QRコード・予約番号を表示
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+              <path d="M14 5h5v5M19 5l-8 8M11 7H6v11h11v-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <p class="np-dlg-small">
+            別タブでレップリ（letspri.com）が開きます。コンビニごとのQRコード・予約番号・有効期限を確認できます。
+          </p>
+        </div>
+
+        <button type="button" class="np-dlg-back" data-np-close>イラスト選択に戻る</button>
+      </div>
+    </dialog>
+    <script type="application/json" id="np-data" is:inline set:html={pickData} />
+
+    <!-- ============================================================
+         6. ネットプリントの利用方法
+    ============================================================ -->
+    <section class="np-sec np-sec-howto np-when-open" aria-labelledby="np-howto-h">
+      <div class="container np-narrow">
+        <div class="np-heading reveal">
+          <p class="np-label">HOW TO PRINT</p>
+          <h2 id="np-howto-h" class="np-h2">ネットプリントの利用方法</h2>
+        </div>
+
+        <ol class="np-steps reveal">
+          {steps.map((s, n) => (
+            <li>
+              <span class="np-step-no" aria-hidden="true">{String(n + 1).padStart(2, "0")}</span>
+              <span class="np-step-text">{s}</span>
+            </li>
+          ))}
+        </ol>
+
+        <div class="mwt-info np-howto-info reveal">
+          <span class="np-info-mark" aria-hidden="true">!</span>
+          <p>QRコードや予約番号は更新されます。印刷する直前に、このページのボタンから最新の情報を確認してください。</p>
+        </div>
+
+        <div class="np-official reveal">
+          <p class="np-official-title">用紙・料金・マルチコピー機の操作は、各公式の案内をご確認ください。</p>
+          <ul>
+            {NETPRINT_OFFICIAL_LINKS.map((l) => (
+              <li><a href={l.url} target="_blank" rel="noopener">{l.label}<span aria-hidden="true"> ↗</span></a></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         7. 注意事項
+    ============================================================ -->
+    <section class="np-sec np-sec-notes np-when-started" aria-labelledby="np-notes-h">
+      <div class="container np-narrow">
+        <div class="np-heading reveal">
+          <p class="np-label">NOTES</p>
+          <h2 id="np-notes-h" class="np-h2">注意事項</h2>
+        </div>
+        <ul class="np-notes reveal">
+          {notes.map((n) => <li>{n}</li>)}
+        </ul>
+        <p class="np-backlink"><a href="/">← 公式サイト トップへ戻る</a></p>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  // イラスト選択 → 印刷情報モーダル
+  const page = document.querySelector<HTMLElement>(".np-page");
+  const dialog = document.getElementById("np-dialog") as HTMLDialogElement | null;
+  const dataEl = document.getElementById("np-data");
+
+  if (page && dialog && dataEl) {
+    type Pick = { name: string; thumb: string; width: number; height: number; bordered: string; borderless: string };
+    const data: Record<string, Pick> = JSON.parse(dataEl.textContent || "{}");
+    const picks = Array.from(document.querySelectorAll<HTMLButtonElement>(".np-pick"));
+    const thumb = document.getElementById("np-dlg-thumb") as HTMLImageElement;
+    const nameEl = document.getElementById("np-dlg-name")!;
+    const borderEl = document.getElementById("np-dlg-border")!;
+    const sevenEl = document.getElementById("np-dlg-seven")!;
+    const openLink = document.getElementById("np-dlg-open") as HTMLAnchorElement;
+    const isOpen = () => page.dataset.npState === "open";
+
+    // 背景スクロールの制御（スクロールバー分のガタつきを防ぐ）
+    function lockScroll(lock: boolean) {
+      const root = document.documentElement;
+      if (lock) {
+        const gap = window.innerWidth - root.clientWidth;
+        root.style.overflow = "hidden";
+        if (gap > 0) document.body.style.paddingRight = `${gap}px`;
+      } else {
+        root.style.overflow = "";
+        document.body.style.paddingRight = "";
+      }
+    }
+
+    function closeDialog() {
+      if (dialog!.open) dialog!.close();
+    }
+
+    // 公開期間に合わせてボタンの有効／無効を切り替える（期間外はURLも外す）
+    function sync() {
+      const open = isOpen();
+      picks.forEach((b) => (b.disabled = !open));
+      if (!open) {
+        openLink.removeAttribute("href");
+        closeDialog();
+      }
+    }
+
+    function show(id: string, border: "bordered" | "borderless") {
+      const item = data[id];
+      if (!item || !isOpen()) return;
+      const url = item[border];
+      // <dialog> 非対応の古いブラウザでは、そのままレップリのページを開く
+      if (typeof dialog!.showModal !== "function") {
+        window.open(url, "_blank", "noopener");
+        return;
+      }
+      thumb.src = item.thumb;
+      thumb.width = item.width;
+      thumb.height = item.height;
+      thumb.alt = `${item.name}のサンプル`;
+      nameEl.textContent = item.name;
+      borderEl.textContent = border === "bordered" ? "フチあり" : "フチなし";
+      sevenEl.hidden = border !== "bordered";
+      openLink.href = url;
+      dialog!.showModal();
+      lockScroll(true);
+    }
+
+    picks.forEach((b) =>
+      b.addEventListener("click", () =>
+        show(b.dataset.npIllust || "", b.dataset.npBorder === "bordered" ? "bordered" : "borderless"),
+      ),
+    );
+
+    dialog.querySelectorAll("[data-np-close]").forEach((el) => el.addEventListener("click", closeDialog));
+    // 背景（モーダルの外側）を押したら閉じる
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) closeDialog();
+    });
+    // Esc キー・閉じるボタンなど、どの経路で閉じてもスクロールを戻す
+    dialog.addEventListener("close", () => lockScroll(false));
+
+    page.addEventListener("np:state", sync);
+    sync();
+  }
+</script>
+
+<style>
+  /* ============================================================
+     配色（この特設ページ内だけで使う差し色）
+     基調: ホワイト / アイスブルー / ネイビー（brand.css のトークン）
+     アクセント: ゴールド、テーマに応じてクリスマスの赤・緑を少量
+  ============================================================ */
+  .np-page {
+    --np-ice: #e8f3fa;
+    --np-gold: #c9a35a;        /* ネイビー上の装飾用 */
+    --np-gold-text: #8a5f1d;   /* 白背景上の文字用（コントラスト確保） */
+    --np-accent-a: var(--np-gold);
+    --np-accent-b: var(--np-gold);
+  }
+
+  .np-theme-christmas {
+    --np-accent-a: #2f7d5b;    /* もみの木 */
+    --np-accent-b: #b5423f;    /* 柊の実 */
+  }
+
+  /* --- 公開期間による出し分け --- */
+  .np-page:not([data-np-state="before"]) .np-when-before,
+  .np-page:not([data-np-state="open"]) .np-when-open,
+  .np-page:not([data-np-state="ended"]) .np-when-ended,
+  .np-page:not([data-np-state="open"]):not([data-np-state="ended"]) .np-when-started {
+    display: none;
+  }
+
+  /* ============================================================
+     1. Hero
+  ============================================================ */
+  .np-hero {
+    position: relative;
+    padding-top: var(--header-h);
+    background: var(--c-navy);
+    color: #fff;
+    overflow: hidden;
+  }
+
+  .np-hero::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 3px;
+    background: linear-gradient(to right, transparent, var(--np-gold) 20%, var(--np-gold) 80%, transparent);
+    opacity: 0.8;
+  }
+
+  .np-hero-bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0.07;
+    pointer-events: none;
+  }
+
+  /* 雪（静止。クリスマステーマのみ） */
+  .np-hero-snow { display: none; }
+
+  .np-theme-christmas .np-hero-snow {
+    display: block;
+    position: absolute;
+    top: 22%;
+    left: 6%;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow:
+      11vw 9vh   0 0   rgba(255, 255, 255, 0.5),
+      24vw -4vh  0 1px rgba(255, 255, 255, 0.35),
+      37vw 16vh  0 0   rgba(255, 255, 255, 0.45),
+      49vw 2vh   0 1px rgba(255, 255, 255, 0.4),
+      61vw 20vh  0 0   rgba(255, 255, 255, 0.5),
+      70vw -2vh  0 0   rgba(255, 255, 255, 0.55),
+      79vw 12vh  0 1px rgba(255, 255, 255, 0.35),
+      87vw 4vh   0 0   rgba(255, 255, 255, 0.45),
+      17vw 24vh  0 0   rgba(255, 255, 255, 0.3),
+      55vw 28vh  0 0   rgba(255, 255, 255, 0.3);
+    pointer-events: none;
+  }
+
+  .np-hero-inner {
+    position: relative;
+    z-index: 1;
+    padding-top: 52px;
+    padding-bottom: 64px;
+    text-align: center;
+  }
+
+  .np-breadcrumb {
+    display: flex;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    color: rgba(255, 255, 255, 0.8);
+    margin-bottom: 40px;
+    text-align: left;
+  }
+
+  .np-breadcrumb a {
+    color: #fff;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+    padding-bottom: 1px;
+    transition: border-color 0.18s;
+  }
+
+  .np-breadcrumb a:hover,
+  .np-breadcrumb a:focus-visible { border-bottom-color: #fff; }
+
+  .np-eyebrow {
+    margin: 0 0 18px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.32em;
+    color: #e3c88d;
+  }
+
+  .np-title {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .np-title-en {
+    font-size: clamp(1.7rem, 5.4vw, 3rem);
+    letter-spacing: 0.08em;
+    color: #fff;
+  }
+
+  .np-title-ja {
+    font-size: clamp(0.98rem, 2.6vw, 1.25rem);
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: #d5e9f6;
+  }
+
+  /* 見出し下の小さな飾り（ひし形3つ） */
+  .np-ornament {
+    display: inline-flex;
+    gap: 9px;
+    margin-top: 28px;
+  }
+
+  .np-ornament i {
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    background: var(--np-gold);
+  }
+
+  .np-ornament i:first-child { background: var(--np-accent-a); }
+  .np-ornament i:last-child { background: var(--np-accent-b); }
+
+  .np-theme-christmas .np-hero .np-ornament i:first-child { background: #5fb08c; }
+  .np-theme-christmas .np-hero .np-ornament i:last-child { background: #d96b66; }
+
+  /* ============================================================
+     共通：セクション・見出し
+  ============================================================ */
+  .np-sec {
+    padding: 76px 0;
+    scroll-margin-top: var(--header-h);
+  }
+
+  .np-narrow { width: min(820px, 100%); }
+
+  .np-heading {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .np-label {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.3em;
+    color: var(--np-gold-text);
+  }
+
+  .np-h2 {
+    margin: 0;
+    font-size: clamp(1.4rem, 3.2vw, 1.8rem);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.4;
+    color: var(--c-navy);
+  }
+
+  .np-h2::after {
+    content: "";
+    display: block;
+    width: 44px;
+    height: 2px;
+    margin: 16px auto 0;
+    background: var(--np-gold);
+  }
+
+  .np-lead {
+    margin: 20px 0 0;
+    font-size: 0.94rem;
+    color: var(--c-ink);
+  }
+
+  /* ============================================================
+     2. メッセージ
+  ============================================================ */
+  .np-sec-message { padding-bottom: 28px; }
+
+  .np-message {
+    padding: 44px 40px 40px;
+    text-align: center;
+    border-top: 3px solid var(--np-gold);
+  }
+
+  .np-message-line {
+    margin: 0 0 6px;
+    font-size: 1.06rem;
+    font-weight: 500;
+    line-height: 2.1;
+    color: var(--c-navy);
+  }
+
+  .np-message .np-label { margin-bottom: 18px; }
+
+  .np-signature {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 22px 0 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--c-navy);
+  }
+
+  .np-signature .mwt-crescent {
+    width: 18px;
+    height: 18px;
+    box-shadow: inset -5px -2px 0 var(--c-amber);
+  }
+
+  /* ============================================================
+     3. 配布期間
+  ============================================================ */
+  .np-sec-period { padding: 28px 0 76px; }
+
+  .np-period {
+    padding: 24px 30px;
+    background: var(--np-ice);
+    border: var(--border-dim);
+    border-radius: var(--radius-card);
+    text-align: center;
+  }
+
+  .np-period-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+
+  .np-period-title {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--c-navy);
+  }
+
+  .np-badge-ended {
+    color: var(--c-muted);
+    border-color: rgba(84, 113, 138, 0.45);
+    background: rgba(84, 113, 138, 0.08);
+  }
+
+  .np-period-range {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 12px;
+    font-size: 1.08rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--c-navy);
+  }
+
+  .np-period-sep { color: var(--c-muted); }
+
+  .np-period-msg {
+    margin: 12px 0 0;
+    font-size: 0.9rem;
+    color: var(--c-ink);
+  }
+
+  /* ============================================================
+     4. イラスト選択
+  ============================================================ */
+  .np-sec-select {
+    background: linear-gradient(180deg, #eaf4fa 0%, #f4fafc 100%);
+    border-top: 1px solid rgba(43, 124, 217, 0.12);
+    border-bottom: 1px solid rgba(43, 124, 217, 0.1);
+  }
+
+  .np-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+
+  .np-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* サンプルは比率そのまま・トリミングなしで表示する */
+  .np-card-img {
+    background: #0f2742;
+    line-height: 0;
+  }
+
+  .np-card-img img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .np-card-body { padding: 20px 22px 24px; }
+
+  .np-card-name {
+    margin: 0 0 16px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+    color: var(--c-navy);
+  }
+
+  .np-card-note {
+    margin: -10px 0 16px;
+    font-size: 0.82rem;
+    color: var(--c-muted);
+  }
+
+  .np-card-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .np-pick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--c-navy);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--c-navy);
+    font-family: var(--font-body);
+    font-size: 0.94rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background 0.18s, color 0.18s, transform 0.18s, box-shadow 0.18s;
+  }
+
+  .np-pick:hover:not(:disabled),
+  .np-pick:focus-visible:not(:disabled) {
+    background: var(--c-navy);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(12, 35, 64, 0.2);
+  }
+
+  .np-pick:disabled {
+    border-color: rgba(84, 113, 138, 0.4);
+    color: var(--c-muted);
+    background: rgba(84, 113, 138, 0.06);
+    cursor: not-allowed;
+  }
+
+  /* ボタン内の小さなアイコン（用紙とフチ） */
+  .np-ico {
+    flex-shrink: 0;
+    width: 20px;
+    height: 15px;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+  }
+
+  .np-ico--bordered { box-shadow: inset 0 0 0 2.5px #fff, inset 0 0 0 20px currentColor; }
+  .np-ico--borderless { background: currentColor; }
+
+  .np-pick:hover:not(:disabled) .np-ico--bordered,
+  .np-pick:focus-visible:not(:disabled) .np-ico--bordered {
+    box-shadow: inset 0 0 0 2.5px var(--c-navy), inset 0 0 0 20px currentColor;
+  }
+
+  /* --- フチあり・フチなしの違い --- */
+  .np-border-guide {
+    margin-top: 44px;
+    padding: 30px 32px;
+    background: #fff;
+    border: var(--border-dim);
+    border-radius: var(--radius-card);
+  }
+
+  .np-border-title {
+    margin: 0 0 22px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--c-navy);
+    text-align: center;
+  }
+
+  .np-border-figs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+
+  .np-fig {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  /* 用紙のイメージ図（イラストそのものは使わない抽象図） */
+  .np-paper {
+    flex-shrink: 0;
+    width: 112px;
+    aspect-ratio: 7 / 5;
+    background: #fff;
+    border: 1px solid rgba(12, 35, 64, 0.35);
+    border-radius: 2px;
+    box-shadow: 0 4px 12px rgba(12, 35, 64, 0.12);
+    display: flex;
+    overflow: hidden;
+  }
+
+  .np-paper span {
+    flex: 1;
+    background:
+      radial-gradient(circle at 72% 34%, #f4e3b5 0 9%, transparent 10%),
+      linear-gradient(180deg, #23456f 0%, #6f9cc4 100%);
+  }
+
+  .np-paper--bordered span { margin: 8px; }
+
+  .np-fig figcaption {
+    font-size: 0.86rem;
+    line-height: 1.8;
+    color: var(--c-ink);
+  }
+
+  .np-fig figcaption strong {
+    display: block;
+    font-size: 0.94rem;
+    color: var(--c-navy);
+    letter-spacing: 0.06em;
+  }
+
+  .np-border-note {
+    margin: 24px 0 0;
+    font-size: 0.88rem;
+  }
+
+  /* ============================================================
+     5. 印刷情報モーダル
+  ============================================================ */
+  .np-dialog {
+    width: min(540px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .np-dlg-inner {
+    position: relative;
+    padding: 34px 32px 28px;
+    border-top: 3px solid var(--np-gold, #c9a35a);
+  }
+
+  .np-dlg-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--c-navy);
+    cursor: pointer;
+    transition: background 0.18s;
+  }
+
+  .np-dlg-close:hover,
+  .np-dlg-close:focus-visible { background: rgba(43, 124, 217, 0.1); }
+
+  .np-dlg-title {
+    margin: 0 0 22px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--c-navy);
+  }
+
+  .np-dlg-pick {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px;
+    background: var(--np-ice, #e8f3fa);
+    border-radius: 8px;
+  }
+
+  .np-dlg-thumb {
+    flex-shrink: 0;
+    width: 150px;
+    height: auto;
+    border-radius: 4px;
+    display: block;
+  }
+
+  .np-dlg-dl {
+    margin: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .np-dlg-dl dt {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--c-muted);
+  }
+
+  .np-dlg-dl dd {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--c-navy);
+  }
+
+  .np-dlg-block { margin-top: 24px; }
+
+  .np-dlg-sub {
+    margin: 0 0 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--c-navy);
+  }
+
+  .np-dlg-stores {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+  }
+
+  .np-dlg-stores li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    padding: 9px 14px;
+    border: var(--border-dim);
+    border-radius: 6px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--c-navy);
+    line-height: 1.6;
+  }
+
+  .np-dlg-store-note {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--np-gold-text, #8a5f1d);
+  }
+
+  .np-dlg-small {
+    margin: 10px 0 0;
+    font-size: 0.8rem;
+    line-height: 1.8;
+    color: var(--c-muted);
+  }
+
+  .np-dlg-text {
+    margin: 0 0 16px;
+    font-size: 0.9rem;
+    line-height: 1.9;
+    color: var(--c-ink);
+  }
+
+  .np-dlg-seven {
+    margin: 16px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.8;
+  }
+
+  .np-dlg-open {
+    display: flex;
+    width: 100%;
+    padding: 15px 18px;
+    font-size: 0.94rem;
+    letter-spacing: 0.06em;
+  }
+
+  .np-dlg-back {
+    display: block;
+    margin: 20px auto 0;
+    padding: 10px 16px;
+    border: none;
+    background: transparent;
+    color: var(--c-blue-deep);
+    font-family: var(--font-body);
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  /* ============================================================
+     6. 利用方法
+  ============================================================ */
+  .np-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 10px;
+  }
+
+  .np-steps li {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    padding: 16px 22px;
+    background: #fff;
+    border: var(--border-dim);
+    border-radius: 8px;
+  }
+
+  .np-step-no {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--np-gold-text);
+  }
+
+  .np-step-text {
+    font-size: 0.96rem;
+    line-height: 1.8;
+    color: var(--c-ink);
+  }
+
+  .np-howto-info {
+    margin-top: 22px;
+    align-items: center;
+  }
+
+  .np-howto-info p { margin: 0; line-height: 1.8; }
+
+  .np-info-mark {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--c-blue-deep);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .np-official { margin-top: 26px; }
+
+  .np-official-title {
+    margin: 0 0 8px;
+    font-size: 0.88rem;
+    color: var(--c-ink);
+  }
+
+  .np-official ul {
+    margin: 0;
+    padding-left: 1.2em;
+    font-size: 0.88rem;
+    line-height: 2;
+  }
+
+  .np-official a,
+  .np-backlink a {
+    color: var(--c-blue-deep);
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+
+  /* ============================================================
+     7. 注意事項
+  ============================================================ */
+  .np-sec-notes {
+    background: var(--np-ice);
+    border-top: 1px solid rgba(43, 124, 217, 0.1);
+  }
+
+  .np-notes {
+    margin: 0;
+    padding: 26px 30px 26px 48px;
+    background: #fff;
+    border: var(--border-dim);
+    border-radius: var(--radius-card);
+    font-size: 0.92rem;
+    line-height: 1.9;
+    color: var(--c-ink);
+  }
+
+  .np-notes li + li { margin-top: 8px; }
+  .np-notes li::marker { color: var(--np-gold); }
+
+  .np-backlink {
+    margin: 36px 0 0;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+
+  /* 公開前はメッセージと期間だけなので、下に余白を足す */
+  .np-page[data-np-state="before"] .np-sec-period,
+  .np-page:not([data-np-state]) .np-sec-period { padding-bottom: 110px; }
+
+  /* ============================================================
+     Responsive
+  ============================================================ */
+  @media (max-width: 700px) {
+    .np-grid { grid-template-columns: 1fr; gap: 22px; }
+    .np-border-figs { grid-template-columns: 1fr; gap: 20px; }
+  }
+
+  @media (max-width: 600px) {
+    .np-sec { padding: 56px 0; }
+    .np-sec-message { padding-bottom: 20px; }
+    .np-sec-period { padding: 20px 0 56px; }
+
+    .np-hero-inner { padding-top: 34px; padding-bottom: 48px; }
+    .np-breadcrumb { margin-bottom: 30px; }
+    .np-eyebrow { letter-spacing: 0.22em; }
+
+    .np-message { padding: 34px 22px 30px; }
+    .np-message-line { font-size: 1rem; }
+    .np-period { padding: 20px 18px; }
+    .np-period-range { font-size: 1rem; }
+
+    .np-card-body { padding: 16px 16px 20px; }
+    .np-border-guide { padding: 24px 20px; }
+    .np-paper { width: 96px; }
+
+    .np-dlg-inner { padding: 30px 20px 22px; }
+    .np-dlg-thumb { width: 112px; }
+    .np-dlg-open { padding: 14px 10px; font-size: 0.84rem; letter-spacing: 0.02em; }
+    .np-steps li { padding: 14px 16px; gap: 14px; }
+    .np-notes { padding: 20px 20px 20px 38px; }
+  }
+</style>

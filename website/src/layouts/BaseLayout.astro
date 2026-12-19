@@ -7,6 +7,8 @@ interface Props {
   description?: string;
   /** ページ個別のOGP画像（/public 配下のパス）。未指定ならサイト共通画像 */
   ogImage?: string;
+  /** SNS共有時のタイトル（og:title）。未指定なら title と同じ */
+  ogTitle?: string;
 }
 
 const {
@@ -14,6 +16,7 @@ const {
   description =
     "月白コハク（つきしろ こはく）の公式ブランドサイト。2026年9月デビュー予定。",
   ogImage = OG_IMAGE,
+  ogTitle,
 } = Astro.props;
 
 // OGPは絶対URLが必要。astro.config.mjs の site 設定後に自動で絶対URLになる
@@ -36,7 +39,7 @@ const isProjects = currentPath === "/projects" || currentPath.startsWith("/proje
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#2b7cd9" />
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={ogTitle ?? title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:image" content={ogImageUrl} />

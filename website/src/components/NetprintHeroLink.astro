@@ -1,0 +1,72 @@
+---
+/**
+ * トップページ Hero 内に出す、ネットプリント企画への小さな導線。
+ * ファーストビューから特設ページへ行けるようにするためのもので、
+ * バナー（NetprintBanner）と同じく公開期間中だけ表示される。
+ */
+import PeriodGate from "./PeriodGate.astro";
+import { visibleCampaigns, campaignPath } from "../data/netprint";
+
+const campaigns = visibleCampaigns();
+---
+
+{campaigns.map((c) => (
+  <p class="np-hero-link" data-np-start={c.startAt} data-np-end={c.endAt}>
+    <PeriodGate />
+    <a href={campaignPath(c)}>
+      <span class="np-hero-tag">GIFT</span>
+      <span class="np-hero-text">{c.titleJa}</span>
+      <span class="np-hero-arrow" aria-hidden="true">→</span>
+    </a>
+  </p>
+))}
+
+<style>
+  .np-hero-link { display: none; }
+  .np-hero-link[data-np-state="open"] {
+    display: block;
+    margin: 22px 0 0;
+  }
+
+  .np-hero-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+    padding: 7px 16px 7px 8px;
+    border-radius: 999px;
+    background: var(--c-navy);
+    color: #fff;
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(12, 35, 64, 0.25);
+    transition: background 0.2s, transform 0.2s;
+  }
+
+  .np-hero-link a:hover,
+  .np-hero-link a:focus-visible {
+    background: #143156;
+    transform: translateY(-2px);
+  }
+
+  .np-hero-tag {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    color: var(--c-navy);
+    background: #e6c377;
+    padding: 3px 9px 2px;
+    border-radius: 999px;
+  }
+
+  .np-hero-arrow { flex-shrink: 0; }
+
+  /* 1カラム時は直下の立ち絵ラベルと詰まらないよう余白を足す */
+  @media (max-width: 900px) {
+    .np-hero-link[data-np-state="open"] { margin-bottom: 16px; }
+  }
+</style>

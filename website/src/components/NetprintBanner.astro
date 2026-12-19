@@ -1,0 +1,77 @@
+---
+/**
+ * トップページ用：ネットプリント企画のバナー
+ *
+ * data/netprint.ts の企画のうち、バナー画像が設定されているものを表示する。
+ * 公開期間中（startAt〜endAt）だけ表示され、期間外は自動で非表示になる
+ * （初期状態は非表示。PeriodGate が期間中と判定したときだけ表示する）。
+ */
+import PeriodGate from "./PeriodGate.astro";
+import { visibleCampaigns, campaignPath } from "../data/netprint";
+
+const campaigns = visibleCampaigns().filter((c) => c.banner);
+---
+
+{campaigns.map((c) => {
+  const b = c.banner!;
+  return (
+    <section
+      class="np-banner-sec"
+      aria-label={c.name}
+      data-np-start={c.startAt}
+      data-np-end={c.endAt}
+    >
+      <PeriodGate />
+      <div class="container">
+        <a href={campaignPath(c)} class="np-banner">
+          <img
+            src={b.src}
+            srcset={b.srcSmall ? `${b.srcSmall} 900w, ${b.src} ${b.width}w` : undefined}
+            sizes="(max-width: 1132px) calc(100vw - 52px), 1028px"
+            alt={b.alt}
+            width={b.width}
+            height={b.height}
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+      </div>
+    </section>
+  );
+})}
+
+<style>
+  /* 期間中（data-np-state="open"）以外は出さない */
+  .np-banner-sec { display: none; }
+  .np-banner-sec[data-np-state="open"] {
+    display: block;
+    padding: 44px 0 0;
+  }
+
+  .np-banner {
+    display: block;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    line-height: 0;
+    box-shadow: 0 12px 34px rgba(12, 35, 64, 0.18);
+    transition: transform 0.22s, box-shadow 0.22s;
+  }
+
+  /* 画像は常に全体を表示（比率固定・トリミングなし） */
+  .np-banner img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .np-banner:hover,
+  .np-banner:focus-visible {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 44px rgba(12, 35, 64, 0.26);
+  }
+
+  @media (max-width: 600px) {
+    .np-banner-sec[data-np-state="open"] { padding-top: 28px; }
+    .np-banner { border-radius: 8px; }
+  }
+</style>

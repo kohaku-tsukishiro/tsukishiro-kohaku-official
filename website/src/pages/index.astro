@@ -1,5 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import NetprintBanner from "../components/NetprintBanner.astro";
+import NetprintHeroLink from "../components/NetprintHeroLink.astro";
 
 // 構造化データ（JSON-LD）: 「月白コハク」の公式ホームページがこのトップページで
 // あることを検索エンジンに伝える（ブランド名検索でトップページを優先させる材料）
@@ -94,6 +96,9 @@ const jsonLd = JSON.stringify({
             >X (Twitter)</a>
             <a href="/reference" class="btn-text">公式設定資料室 →</a>
           </div>
+
+          {/* 期間限定企画（ネットプリント）への導線。公開期間中のみ表示 */}
+          <NetprintHeroLink />
         </div>
 
         <!-- 立ち絵（背景なし・HUD装飾のみ） -->
@@ -129,6 +134,9 @@ const jsonLd = JSON.stringify({
 
       </div>
     </section>
+
+    {/* 期間限定企画（ネットプリント）のバナー。公開期間中のみ表示（data/netprint.ts） */}
+    <NetprintBanner />
 
     <!-- ============================================================
          01 Profile

@@ -1,0 +1,54 @@
+---
+/**
+ * 公開期間ゲート
+ *
+ * 親要素の data-np-start / data-np-end（ISO日時）を見て、親要素に
+ *   data-np-state="before" | "open" | "ended"
+ * を付ける。ページを開いたままでも時刻が来れば自動で切り替わり、
+ * 切り替わるたびに親要素で "np:state" イベントが発生する。
+ *
+ * 使い方（ゲートしたい要素の「最初の子」として置く。描画前に状態が確定する）:
+ *   <section data-np-start={c.startAt} data-np-end={c.endAt}>
+ *     <PeriodGate />
+ *     …
+ *   </section>
+ *
+ * 表示確認: 開発サーバー（astro dev）では URL に ?np=before / ?np=open / ?np=ended を
+ * 付けると各状態を強制表示できる（本番ビルドでは無効）。
+ */
+const allowPreview = import.meta.env.DEV;
+---
+
+<script is:inline data-preview={allowPreview ? "1" : undefined}>
+  (function () {
+    var script = document.currentScript;
+    var el = script.parentElement;
+    var start = Date.parse(el.dataset.npStart);
+    var end = Date.parse(el.dataset.npEnd);
+    var forced = null;
+    if (script.dataset.preview) {
+      var p = new URLSearchParams(location.search).get("np");
+      if (p === "before" || p === "open" || p === "ended") forced = p;
+    }
+    function current() {
+      if (forced) return forced;
+      var now = Date.now();
+      // 日時が読めない設定ミスのときは、誤って公開しないよう「公開前」に倒す
+      if (isNaN(start) || isNaN(end)) return "before";
+      return now < start ? "before" : now > end ? "ended" : "open";
+    }
+    function apply() {
+      var state = current();
+      if (el.dataset.npState !== state) {
+        el.dataset.npState = state;
+        el.dispatchEvent(new CustomEvent("np:state", { bubbles: true, detail: state }));
+      }
+      return state;
+    }
+    if (apply() !== "ended" && !forced) {
+      var iv = setInterval(function () {
+        if (apply() === "ended") clearInterval(iv);
+      }, 20000);
+    }
+  })();
+</script>
