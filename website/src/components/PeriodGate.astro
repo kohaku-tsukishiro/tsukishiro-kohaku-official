@@ -13,10 +13,13 @@
  *     …
  *   </section>
  *
- * 表示確認: 開発サーバー（astro dev）では URL に ?np=before / ?np=open / ?np=ended を
- * 付けると各状態を強制表示できる（本番ビルドでは無効）。
+ * 表示確認: URL に ?np=before / ?np=open / ?np=ended を付けると各状態を強制表示できる
+ * （本番でも有効。店頭での事前確認用）。同じタブ内ではページを移動しても維持され、
+ * ?np=off を付けるかタブを閉じると解除される。
+ * ※ あくまで見た目の先行確認用。配布URLはもともとページのソースに含まれている。
+ * 本番で無効にしたい場合は下を import.meta.env.DEV に戻す。
  */
-const allowPreview = import.meta.env.DEV;
+const allowPreview = true;
 ---
 
 <script is:inline data-preview={allowPreview ? "1" : undefined}>
@@ -28,6 +31,12 @@ const allowPreview = import.meta.env.DEV;
     var forced = null;
     if (script.dataset.preview) {
       var p = new URLSearchParams(location.search).get("np");
+      // 同じタブ内では移動しても確認用の状態を引き継ぐ（保存できない環境では無視）
+      try {
+        if (p === "off") sessionStorage.removeItem("np-preview");
+        else if (p) sessionStorage.setItem("np-preview", p);
+        else p = sessionStorage.getItem("np-preview");
+      } catch (e) {}
       if (p === "before" || p === "open" || p === "ended") forced = p;
     }
     function current() {
