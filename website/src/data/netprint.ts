@@ -26,7 +26,12 @@
  *
  * ■ 予約番号・QRコードについて
  *   レップリの予約番号とQRコードは数日ごとに更新されるため、サイトには載せない。
- *   各ボタンは対応するレップリの配布ページ（url*）へ案内する。
+ *   各ボタンは対応するレップリの配布ページ（url）へ案内する。
+ *
+ * ■ フチあり・フチなしについて
+ *   レップリへの登録はフチの有無に関係しない（実機で確認済み）。
+ *   ファミリーマート・ローソン・ミニストップはマルチコピー機の画面で選べ、
+ *   セブンイレブンは常にフチなしで印刷される。そのため配布URLはイラスト1種につき1本。
  */
 
 export type NetprintStatus = "draft" | "published";
@@ -50,10 +55,8 @@ export interface NetprintIllustration {
   note?: string;
   /** サンプル画像 */
   sample: NetprintImage;
-  /** フチあり の配布URL（レップリ） */
-  urlBordered: string;
-  /** フチなし の配布URL（レップリ） */
-  urlBorderless: string;
+  /** 配布URL（レップリ）。フチあり・フチなしは印刷時にコンビニ側で決まる */
+  url: string;
   /** 表示順序（小さい順） */
   order: number;
 }
@@ -104,8 +107,12 @@ export interface NetprintCampaign {
 
 /** 対応コンビニ（レップリの配布ページの区分に合わせて2グループ） */
 export const NETPRINT_STORES = [
-  { key: "seven", names: ["セブンイレブン"] },
-  { key: "nwps", names: ["ファミリーマート", "ローソン", "ミニストップ"] },
+  { key: "seven", names: ["セブンイレブン"], note: "フチなし印刷のみ" },
+  {
+    key: "nwps",
+    names: ["ファミリーマート", "ローソン", "ミニストップ"],
+    note: "フチあり・フチなしをコピー機で選べます",
+  },
 ] as const;
 
 /** 用紙・料金の公式案内（レップリ公式「つかいかた」からリンクされている各社ページ） */
@@ -121,16 +128,20 @@ export const NETPRINT_OFFICIAL_LINKS = [
   },
 ];
 
-/** セブンイレブンはフチなし印刷になる旨の注意（フチあり選択時にも表示） */
+/** フチあり・フチなしはコンビニのコピー機側で決まる旨の案内 */
+export const BORDER_GUIDE_LEAD =
+  "フチあり・フチなしは、ファミリーマート・ローソン・ミニストップのマルチコピー機で印刷するときに選べます。";
+
+/** セブンイレブンはフチなし印刷のみになる旨の注意 */
 export const SEVEN_BORDERLESS_NOTICE =
-  "セブンイレブンではフチなし印刷となります。フチありで印刷したい場合は、ファミリーマート・ローソン・ミニストップをご利用ください。";
+  "セブンイレブンではフチなし印刷のみとなります。フチありで印刷したい場合は、ファミリーマート・ローソン・ミニストップをご利用ください。";
 
 export const DEFAULT_NOTES: string[] = [
   "イラストは無料配布です。別途コンビニでの印刷料金がかかります。",
   "個人で楽しむ範囲でご利用ください。",
   "転売、無断転載、再配布、AI学習への利用は禁止します。",
   "コンビニによって対応する用紙や印刷形式が異なります。",
-  "セブンイレブンではフチなし印刷となります。",
+  "フチあり・フチなしは、ファミリーマート・ローソン・ミニストップのマルチコピー機で選べます。セブンイレブンではフチなし印刷のみとなります。",
   "QRコードや予約番号は更新される場合があります。印刷前に最新の情報をご確認ください。",
   "印刷時の設定によって画像の一部が切れる場合があります。",
 ];
@@ -186,8 +197,7 @@ export const netprintCampaigns: NetprintCampaign[] = [
           "normal-text",
           "クリスマスイラスト（通常・文字あり）：雪の降る夜の街で、プレゼントの包みを持って手を差し出す月白コハク。Merry Christmas の文字入り",
         ),
-        urlBordered: "https://letspri.com/j637r4wl5jcn",
-        urlBorderless: "https://letspri.com/hujykrg6n7a2",
+        url: "https://letspri.com/j637r4wl5jcn",
         order: 1,
       },
       {
@@ -197,8 +207,7 @@ export const netprintCampaigns: NetprintCampaign[] = [
           "normal-plain",
           "クリスマスイラスト（通常・文字なし）：雪の降る夜の街で、プレゼントの包みを持って手を差し出す月白コハク",
         ),
-        urlBordered: "https://letspri.com/tz7hthq8hv9i",
-        urlBorderless: "https://letspri.com/chjybucd42iy",
+        url: "https://letspri.com/tz7hthq8hv9i",
         order: 2,
       },
       {
@@ -208,8 +217,7 @@ export const netprintCampaigns: NetprintCampaign[] = [
           "alt-text",
           "クリスマスイラスト（表情差分・文字あり）：目を細めて笑う月白コハク。Merry Christmas の文字入り",
         ),
-        urlBordered: "https://letspri.com/ffnkisevz4b6",
-        urlBorderless: "https://letspri.com/qqisuhsa107e",
+        url: "https://letspri.com/ffnkisevz4b6",
         order: 3,
       },
       {
@@ -219,8 +227,7 @@ export const netprintCampaigns: NetprintCampaign[] = [
           "alt-plain",
           "クリスマスイラスト（表情差分・文字なし）：目を細めて笑う月白コハク",
         ),
-        urlBordered: "https://letspri.com/wpglqcwpep2z",
-        urlBorderless: "https://letspri.com/2h09tn5mqn1y",
+        url: "https://letspri.com/wpglqcwpep2z",
         order: 4,
       },
     ],

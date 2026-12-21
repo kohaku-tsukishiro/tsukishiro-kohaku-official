@@ -13,6 +13,7 @@ import {
   formatJst,
   NETPRINT_STORES,
   NETPRINT_OFFICIAL_LINKS,
+  BORDER_GUIDE_LEAD,
   SEVEN_BORDERLESS_NOTICE,
   DEFAULT_NOTES,
   type NetprintCampaign,
@@ -35,7 +36,7 @@ const notes = c.notes ?? DEFAULT_NOTES;
 const startText = c.startLabel ?? formatJst(c.startAt);
 const endText = formatJst(c.endAt);
 
-// モーダル用データ（選択に応じた配布URL）。ボタンの data-* には載せず1か所にまとめる
+// モーダル用データ（イラストごとの配布URL）。ボタンの data-* には載せず1か所にまとめる
 const pickData = JSON.stringify(
   Object.fromEntries(
     illustrations.map((i) => [
@@ -45,8 +46,7 @@ const pickData = JSON.stringify(
         thumb: i.sample.srcSmall ?? i.sample.src,
         width: i.sample.width,
         height: i.sample.height,
-        bordered: i.urlBordered,
-        borderless: i.urlBorderless,
+        url: i.url,
       },
     ]),
   ),
@@ -54,10 +54,9 @@ const pickData = JSON.stringify(
 
 const steps = [
   "好きなイラストを選択する。",
-  "フチあり・フチなしを選択する。",
   "QRコードまたは予約番号を確認する。（ボタンから開くレップリのページに表示されます）",
   "対応コンビニのマルチコピー機でQRコードを読み取るか、予約番号を入力する。",
-  "対応する範囲で用紙やサイズを選択する。",
+  "対応する範囲で用紙やサイズ、フチあり・フチなしを選択する。（セブンイレブンはフチなしのみ）",
   "印刷料金を支払い、プリントする。",
 ];
 ---
@@ -156,7 +155,7 @@ const steps = [
           <p class="np-label">ILLUSTRATION</p>
           <h2 id="np-select-h" class="np-h2">イラストを選ぶ</h2>
           <p class="np-lead np-when-open">
-            プリントしたいイラストの「フチあり」または「フチなし」を押してください。
+            プリントしたいイラストの「このイラストをプリントする」を押してください。
           </p>
           <p class="np-lead np-when-ended">
             配布は終了しました。イラストは記念として掲載しています。
@@ -182,13 +181,8 @@ const steps = [
                 <h3 class="np-card-name">{i.name}</h3>
                 {i.note && <p class="np-card-note">{i.note}</p>}
                 <div class="np-card-actions">
-                  <button type="button" class="np-pick" data-np-illust={i.id} data-np-border="bordered" disabled>
-                    <span class="np-ico np-ico--bordered" aria-hidden="true"></span>
-                    フチあり<span class="sr-only">（{i.name}）</span>
-                  </button>
-                  <button type="button" class="np-pick" data-np-illust={i.id} data-np-border="borderless" disabled>
-                    <span class="np-ico np-ico--borderless" aria-hidden="true"></span>
-                    フチなし<span class="sr-only">（{i.name}）</span>
+                  <button type="button" class="np-pick" data-np-illust={i.id} disabled>
+                    このイラストをプリントする<span class="sr-only">（{i.name}）</span>
                   </button>
                 </div>
               </div>
@@ -196,9 +190,10 @@ const steps = [
           ))}
         </div>
 
-        <!-- フチあり・フチなしの違い（共通のイメージ図） -->
+        <!-- フチあり・フチなしについて（サイトでは選ばず、コンビニのコピー機側で決まる） -->
         <div class="np-border-guide reveal" aria-labelledby="np-border-h">
-          <h3 id="np-border-h" class="np-border-title">フチあり・フチなしの違い</h3>
+          <h3 id="np-border-h" class="np-border-title">フチあり・フチなしについて</h3>
+          <p class="np-border-lead">{BORDER_GUIDE_LEAD}</p>
           <div class="np-border-figs">
             <figure class="np-fig">
               <div class="np-paper np-paper--bordered" aria-hidden="true"><span></span></div>
@@ -223,7 +218,7 @@ const steps = [
     <!-- ============================================================
          5. 印刷情報表示エリア（モーダル）
          予約番号・QRコードはレップリ側で定期的に更新されるため、
-         サイトには固定値を載せず、選択に対応するレップリの配布ページへ案内する。
+         サイトには固定値を載せず、選択したイラストのレップリ配布ページへ案内する。
     ============================================================ -->
     <dialog class="mwt-modal np-dialog" id="np-dialog" aria-labelledby="np-dlg-title">
       <div class="np-dlg-inner">
@@ -243,10 +238,6 @@ const steps = [
               <dt>選択中のイラスト</dt>
               <dd id="np-dlg-name"></dd>
             </div>
-            <div>
-              <dt>フチ設定</dt>
-              <dd id="np-dlg-border"></dd>
-            </div>
           </dl>
         </div>
 
@@ -256,7 +247,7 @@ const steps = [
             {NETPRINT_STORES.map((g) => (
               <li>
                 {g.names.join("・")}
-                {g.key === "seven" && <span class="np-dlg-store-note">フチなし印刷になります</span>}
+                <span class="np-dlg-store-note">{g.note}</span>
               </li>
             ))}
           </ul>
@@ -264,8 +255,6 @@ const steps = [
             セブンイレブン用と、ファミリーマート・ローソン・ミニストップ用で、QRコードと予約番号が異なります。
           </p>
         </div>
-
-        <p class="mwt-note np-dlg-seven" id="np-dlg-seven" hidden>{SEVEN_BORDERLESS_NOTICE}</p>
 
         <div class="np-dlg-block">
           <p class="np-dlg-sub">QRコード・予約番号</p>
@@ -349,13 +338,11 @@ const steps = [
   const dataEl = document.getElementById("np-data");
 
   if (page && dialog && dataEl) {
-    type Pick = { name: string; thumb: string; width: number; height: number; bordered: string; borderless: string };
+    type Pick = { name: string; thumb: string; width: number; height: number; url: string };
     const data: Record<string, Pick> = JSON.parse(dataEl.textContent || "{}");
     const picks = Array.from(document.querySelectorAll<HTMLButtonElement>(".np-pick"));
     const thumb = document.getElementById("np-dlg-thumb") as HTMLImageElement;
     const nameEl = document.getElementById("np-dlg-name")!;
-    const borderEl = document.getElementById("np-dlg-border")!;
-    const sevenEl = document.getElementById("np-dlg-seven")!;
     const openLink = document.getElementById("np-dlg-open") as HTMLAnchorElement;
     const isOpen = () => page.dataset.npState === "open";
 
@@ -386,10 +373,10 @@ const steps = [
       }
     }
 
-    function show(id: string, border: "bordered" | "borderless") {
+    function show(id: string) {
       const item = data[id];
       if (!item || !isOpen()) return;
-      const url = item[border];
+      const url = item.url;
       // <dialog> 非対応の古いブラウザでは、そのままレップリのページを開く
       if (typeof dialog!.showModal !== "function") {
         window.open(url, "_blank", "noopener");
@@ -400,18 +387,12 @@ const steps = [
       thumb.height = item.height;
       thumb.alt = `${item.name}のサンプル`;
       nameEl.textContent = item.name;
-      borderEl.textContent = border === "bordered" ? "フチあり" : "フチなし";
-      sevenEl.hidden = border !== "bordered";
       openLink.href = url;
       dialog!.showModal();
       lockScroll(true);
     }
 
-    picks.forEach((b) =>
-      b.addEventListener("click", () =>
-        show(b.dataset.npIllust || "", b.dataset.npBorder === "bordered" ? "bordered" : "borderless"),
-      ),
-    );
+    picks.forEach((b) => b.addEventListener("click", () => show(b.dataset.npIllust || "")));
 
     dialog.querySelectorAll("[data-np-close]").forEach((el) => el.addEventListener("click", closeDialog));
     // 背景（モーダルの外側）を押したら閉じる
@@ -776,11 +757,7 @@ const steps = [
     color: var(--c-muted);
   }
 
-  .np-card-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
+  .np-card-actions { display: grid; }
 
   .np-pick {
     display: inline-flex;
@@ -816,24 +793,7 @@ const steps = [
     cursor: not-allowed;
   }
 
-  /* ボタン内の小さなアイコン（用紙とフチ） */
-  .np-ico {
-    flex-shrink: 0;
-    width: 20px;
-    height: 15px;
-    border: 1.5px solid currentColor;
-    border-radius: 2px;
-  }
-
-  .np-ico--bordered { box-shadow: inset 0 0 0 2.5px #fff, inset 0 0 0 20px currentColor; }
-  .np-ico--borderless { background: currentColor; }
-
-  .np-pick:hover:not(:disabled) .np-ico--bordered,
-  .np-pick:focus-visible:not(:disabled) .np-ico--bordered {
-    box-shadow: inset 0 0 0 2.5px var(--c-navy), inset 0 0 0 20px currentColor;
-  }
-
-  /* --- フチあり・フチなしの違い --- */
+  /* --- フチあり・フチなしについて --- */
   .np-border-guide {
     margin-top: 44px;
     padding: 30px 32px;
@@ -842,8 +802,16 @@ const steps = [
     border-radius: var(--radius-card);
   }
 
+  .np-border-lead {
+    margin: 0 0 24px;
+    font-size: 0.92rem;
+    line-height: 1.9;
+    color: var(--c-ink);
+    text-align: center;
+  }
+
   .np-border-title {
-    margin: 0 0 22px;
+    margin: 0 0 12px;
     font-size: 0.98rem;
     font-weight: 700;
     letter-spacing: 0.1em;
@@ -1035,12 +1003,6 @@ const steps = [
     font-size: 0.9rem;
     line-height: 1.9;
     color: var(--c-ink);
-  }
-
-  .np-dlg-seven {
-    margin: 16px 0 0;
-    font-size: 0.86rem;
-    line-height: 1.8;
   }
 
   .np-dlg-open {
