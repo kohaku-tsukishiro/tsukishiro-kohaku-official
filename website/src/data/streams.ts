@@ -42,25 +42,25 @@ export const streamGenres: StreamGenre[] = [
     en: "TALK",
     description: "日常のことや気になることをのんびり話します。",
     detail:
-      "日常のことや気になる話題をのんびり話す雑談配信。コメントでの交流も中心になる予定です。",
+      "日常のことや気になる話題をのんびり話す雑談配信。コメントでの交流も楽しんでいます。",
   },
   {
     id: "game",
     no: "ACT-02",
     name: "ゲーム",
     en: "GAME",
-    description: "様々なジャンルのゲームを中心に配信予定。",
+    description: "様々なジャンルのゲームを配信しています。",
     detail:
-      "アクションからシミュレーションまで、様々なジャンルのゲーム実況・攻略配信を予定しています。",
+      "アクションからシミュレーションまで、様々なジャンルのゲーム実況・攻略配信をお届けします。",
   },
   {
     id: "music",
     no: "ACT-03",
     name: "歌・企画",
     en: "MUSIC & EVENTS",
-    description: "歌配信や視聴者参加型の企画なども予定。",
+    description: "歌配信や視聴者参加型の企画も行っています。",
     detail:
-      "歌配信のほか、視聴者参加型の企画・コラボ企画などを不定期で開催予定です。",
+      "歌配信のほか、視聴者参加型の企画・コラボ企画などを不定期で開催しています。",
   },
   {
     id: "dev",
@@ -85,6 +85,102 @@ export const streamGenres: StreamGenre[] = [
 
 /** 配信アーカイブ（新しいものを先頭に） */
 export const streamArchives: StreamArchive[] = [
+  {
+    genre: "shorts",
+    date: "2026.12.19",
+    title: "警察官時代に本当にあったこわい話①",
+    url: "https://www.youtube.com/shorts/EZvEQr5cF2c",
+  },
+  {
+    genre: "talk",
+    date: "2026.12.13",
+    title: "「恋愛トークデッキ雑談」コハクの恋愛観、赤裸々に語っちゃいます！",
+    url: "https://www.youtube.com/live/68OfZyHE514",
+  },
+  {
+    genre: "music",
+    date: "2026.12.06",
+    title: "「歌枠#4」歌いま～す！！",
+    url: "https://www.youtube.com/live/TVdDZgBeTYk",
+  },
+  {
+    genre: "talk",
+    date: "2026.12.04",
+    title: "「雑談」Amazonブラックフライデー！みんなが買ったおすすめ商品教えて！！",
+    url: "https://www.youtube.com/live/q6hzaoaoqOU",
+  },
+  {
+    genre: "game",
+    date: "2026.11.28",
+    title: "「ゼルダの伝説 時のオカリナ#7」ガノンドロフをぶちのめす！！",
+    url: "https://www.youtube.com/live/gEDuKXcs3x0",
+  },
+  {
+    genre: "game",
+    date: "2026.11.26",
+    title: "「ゼルダの伝説 時のオカリナ#6」ガノンドロフの地元で暴れるぞ！！",
+    url: "https://www.youtube.com/live/_fyqKmCA1RM",
+  },
+  {
+    genre: "talk",
+    date: "2026.11.23",
+    title: "「雑談」前職（警察官）時代にあったほんとの話🐯🌈",
+    url: "https://www.youtube.com/live/Ifwa5LrJMyw",
+  },
+  {
+    genre: "game",
+    date: "2026.11.22",
+    title: "「ゼルダの伝説 時のオカリナ#5」神殿攻略！！水の神殿を攻略するぞ！！",
+    url: "https://www.youtube.com/live/dIRK4cqdzRs",
+  },
+  {
+    genre: "game",
+    date: "2026.11.21",
+    title: "「ゼルダの伝説 時のオカリナ#4」大人時代に突入！荒廃した世界を旅するリンク！",
+    url: "https://www.youtube.com/live/Z5-AEm5vlfo",
+  },
+  {
+    genre: "game",
+    date: "2026.11.15",
+    title: "「ゼルダの伝説 時のオカリナ#3」ゾーラのサファイアゲットだぜ！！",
+    url: "https://www.youtube.com/live/N_o1pY-WpxQ",
+  },
+  {
+    genre: "game",
+    date: "2026.11.10",
+    title: "「ゼルダの伝説 時のオカリナ#2」いざデスマウンテンへ！！",
+    url: "https://www.youtube.com/live/B8XWlKIlAE0",
+  },
+  {
+    genre: "music",
+    date: "2026.11.08",
+    title: "「歌枠#3」自由気ままに歌っちゃうよ",
+    url: "https://www.youtube.com/live/eY1NRH7AId8",
+  },
+  {
+    genre: "game",
+    date: "2026.11.07",
+    title: "「ゼルダの伝説 時のオカリナ#1」名作が蘇る！ハイラルの世界を冒険する！",
+    url: "https://www.youtube.com/live/E4nipbRH-3c",
+  },
+  {
+    genre: "talk",
+    date: "2026.11.05",
+    title: "「雑談」前回読みきれなかった質問（マシュマロ）に答えながら雑談🐯🌈",
+    url: "https://www.youtube.com/live/J0BJUtIdFJ4",
+  },
+  {
+    genre: "talk",
+    date: "2026.11.01",
+    title: "「参加型雑談」何が当たるかは運次第！？質問ルーレットで何でも答えちゃう！🐯🌈",
+    url: "https://www.youtube.com/live/L2zLUWh6Ir4",
+  },
+  {
+    genre: "talk",
+    date: "2026.10.24",
+    title: "「トークデッキ雑談#2」何を聞かれるかわからない！？カードに任せてゆるっとおしゃべり！",
+    url: "https://www.youtube.com/live/HXtLZTIXKVU",
+  },
   {
     genre: "talk",
     date: "2026.10.21",
