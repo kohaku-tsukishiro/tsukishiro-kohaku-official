@@ -87,6 +87,12 @@ export const streamGenres: StreamGenre[] = [
 export const streamArchives: StreamArchive[] = [
   {
     genre: "shorts",
+    date: "2026.12.22",
+    title: "警察官時代に本当にあったこわい話②（警察学校編）",
+    url: "https://www.youtube.com/shorts/LoqxGLn2EQo",
+  },
+  {
+    genre: "shorts",
     date: "2026.12.19",
     title: "警察官時代に本当にあったこわい話①",
     url: "https://www.youtube.com/shorts/EZvEQr5cF2c",
